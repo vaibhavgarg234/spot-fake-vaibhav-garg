@@ -1,5 +1,7 @@
 # Spot the Fake Photo
 
+**Live Demo:** [glittery-toffee-3934b3.netlify.app](https://glittery-toffee-3934b3.netlify.app/)
+
 Tells a REAL photo of a physical object/scene apart from a RECAPTURE (a photo
 of a phone/laptop/monitor screen or a printout showing a picture).
 
