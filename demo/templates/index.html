@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spot the Fake Photo - Live Demo</title>
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; background:#111; color:#eee; text-align:center; margin:0; padding:16px; }
+  h1 { font-size: 1.2rem; font-weight: 600; }
+  video, canvas { width: 100%; max-width: 480px; border-radius: 12px; }
+  #result { font-size: 1.6rem; font-weight: 700; margin-top: 12px; padding: 12px; border-radius: 10px; }
+  .real   { background:#123b1e; color:#5be07a; }
+  .screen { background:#3b1212; color:#e05b5b; }
+  #meta { color:#888; font-size:0.85rem; margin-top:6px; }
+  #bar { height:10px; border-radius:5px; background:#333; margin-top:10px; overflow:hidden; max-width:480px; margin-left:auto; margin-right:auto;}
+  #barfill { height:100%; background:linear-gradient(90deg,#5be07a,#e05b5b); width:0%; transition: width 0.2s; }
+</style>
+</head>
+<body>
+  <h1>Spot the Fake Photo - live demo</h1>
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+  <div id="result" class="real">-</div>
+  <div id="bar"><div id="barfill"></div></div>
+  <div id="meta"></div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const result = document.getElementById('result');
+const meta = document.getElementById('meta');
+const barfill = document.getElementById('barfill');
+
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+  .then(stream => { video.srcObject = stream; })
+  .catch(err => { result.textContent = "Camera error: " + err; });
+
+async function tick() {
+  if (video.videoWidth === 0) { requestAnimationFrame(tick); return; }
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: dataUrl })
+    });
+    const data = await res.json();
+    result.textContent = `${data.label}  (${(data.score*100).toFixed(0)}%)`;
+    result.className = data.label === 'REAL' ? 'real' : 'screen';
+    barfill.style.width = (data.score*100).toFixed(0) + '%';
+    meta.textContent = `latency: ${data.latency_ms} ms | model: ${data.using_trained_model ? 'trained' : 'default weights'}`;
+  } catch (e) {
+    meta.textContent = 'predict error: ' + e;
+  }
+  setTimeout(tick, 700);
+}
+tick();
+</script>
+</body>
+</html>
